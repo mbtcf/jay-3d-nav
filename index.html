@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>yuBot 3D Navigation · Integrated demo (Step 8)</title>
+<style>
+:root{--bg:#0b0e14;--panel:#131824;--line:#232b3d;--text:#e8ecf4;--muted:#8b94a8;--accent:#4f8cff;--ok:#35c98e;--warn:#ffb454}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px}
+header{width:100%;max-width:1080px;margin-bottom:16px}
+header h1{font-size:20px;font-weight:600}
+header p{color:var(--muted);font-size:13px;margin-top:4px}
+.panel{width:100%;max-width:1080px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(1.1)}
+button.secondary{background:transparent;color:var(--text);border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+select,label.option{font-size:13px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+label.option{display:flex;align-items:center;gap:8px;cursor:pointer}
+label.option input{accent-color:var(--accent)}
+.status{margin-top:10px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.status .dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.status.live .dot{background:var(--ok)}
+.status.stopped .dot{background:var(--warn)}
+.cols{width:100%;max-width:1080px;display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}
+.cols .panel{margin-bottom:0}
+.panel h2{font-size:14px;font-weight:600;margin-bottom:8px}
+.panel h2 small{color:var(--muted);font-weight:400;font-size:12px;margin-left:6px}
+.scene-wrap{width:100%;max-width:1080px;height:min(60vh,600px);min-height:360px;background:#06080d;border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative;margin-bottom:14px}
+.scene-wrap canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.65);border:1px solid var(--line);color:var(--text);font-size:12px;padding:5px 11px;border-radius:6px;pointer-events:none}
+.feed-thumb{position:absolute;right:10px;bottom:44px;width:172px;height:108px;background:#0b0e14;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.feed-thumb video{width:100%;height:100%;object-fit:cover;display:block}
+.feed-thumb .placeholder{color:var(--muted);font-size:12px;text-align:center;line-height:1.5;padding:14px 10px}
+.feed-thumb .badge{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.65);border:1px solid var(--line);color:var(--text);font-size:12px;padding:2px 8px;border-radius:5px}
+.feed-thumb .badge.live{color:var(--ok)}
+.hint-bar{position:absolute;left:0;right:0;bottom:0;background:rgba(6,8,13,.85);border-top:1px solid var(--line);color:var(--muted);font-size:12px;padding:8px 14px;text-align:center;pointer-events:none}
+.webgl-fail{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:14px;line-height:1.7;padding:32px;background:#06080d}
+.layer-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.layer-buttons button{font-size:13px;padding:8px 14px}
+.stats{width:100%;max-width:1080px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.stat .v{font-size:16px;font-weight:600;margin-top:2px}
+.cam-stage{position:relative;width:100%;aspect-ratio:4/3;background:#06080d;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cam-stage video{width:100%;height:100%;object-fit:cover;display:block}
+.cam-stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.cam-stage .gplaceholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:12px;line-height:1.6;padding:16px}
+.cam-stage .gbadge{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.65);border:1px solid var(--line);color:var(--ok);font-size:12px;padding:2px 8px;border-radius:5px}
+.action-hud{margin-top:10px;background:rgba(79,140,255,.08);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;min-height:38px;display:flex;align-items:center;gap:8px}
+.action-hud .tag{background:var(--accent);color:#fff;border-radius:5px;font-size:11px;padding:2px 8px;font-weight:600;flex:none}
+.glog{margin-top:10px;max-height:132px;overflow-y:auto;font-size:12px;color:var(--muted);line-height:1.7}
+.glog b{color:var(--text);font-weight:600}
+details.guide{width:100%;max-width:1080px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:13px;line-height:1.7}
+details.guide summary{cursor:pointer;font-weight:600;font-size:14px}
+details.guide ol{margin:10px 0 6px 20px}
+details.guide li{margin-bottom:4px}
+@media (max-width:640px){.scene-wrap{height:52vh}.feed-thumb{width:120px;height:76px;bottom:40px}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header>
+<h1>yuBot 3D Navigation · Integrated demo</h1>
+<p>Screen capture, the 3D page deck and hand-gesture control running together in one app. Every recognised gesture confirms on screen before it acts.</p>
+<p style="margin-top:10px"><a id="openBrowserLink" href="#" target="_blank" rel="noopener" style="display:inline-block;background:linear-gradient(135deg,#4f8cff,#2f6fe0);color:#fff;border:none;border-radius:8px;padding:10px 18px;font-size:14px;font-weight:600;text-decoration:none">Open in browser &rarr;</a></p>
+</header>
+<script>
+(function(){
+  var a=document.getElementById("openBrowserLink");
+  if(!a)return;
+  try{if(window.top===window.self){a.style.display="none";return;}}catch(eFrame){}
+  var url=document.URL||"",ua=navigator.userAgent||"";
+  if(/Android/i.test(ua)&&/^https?:/.test(url)){a.href="intent://"+url.replace(/^https?:\/\//,"")+"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent(url)+";end";}
+  else if(/^https?:/.test(url)){a.href=url;}
+})();
+</script>
+<div class="scene-wrap" id="sceneWrap">
+<canvas id="sceneCanvas"></canvas>
+<div class="hud" id="engineStatus">Starting the 3D engine…</div>
+<div class="feed-thumb">
+<div class="placeholder" id="placeholder">Raw feed<br>appears here</div>
+<video id="preview" autoplay playsinline muted style="display:none"></video>
+<div class="badge" id="badge" style="display:none">LIVE</div>
+</div>
+<div class="hint-bar">Drag to orbit &middot; Scroll to zoom &middot; Click a layer to bring it forward &middot; Or use your hand</div>
+<div class="webgl-fail" id="webglFail" hidden>This browser couldn't start WebGL, so the 3D scene can't run here.<br>You're likely in an app's built-in preview window, which blocks the renderer and the camera.<br>Open this page in your phone's main browser (Chrome or Safari) to run it.<br><a id="webglOpen" href="#" style="color:#7aa2ff;display:none;margin-top:10px;font-weight:600" rel="noopener">Open this page in Chrome &rarr;</a></div>
+<div class="webgl-fail" id="envWarn" hidden style="position:static;padding:16px 18px;background:#10141d;border:1px solid var(--line);border-radius:10px;margin:10px 0">
+<b style="color:var(--text)">This window blocks the camera and the 3D renderer.</b><br>
+You're viewing the demo inside an embedded preview, which doesn't allow camera access or WebGL. Open this page in your phone's main browser instead: tap the share or menu button and choose "Open in Chrome" (Android) or "Open in Safari" (iPhone). Then allow the camera when it asks, and the gestures will run.
+</div>
+<script>
+(function(){
+  var blocked=!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia;
+  var w=document.getElementById("envWarn");
+  if(w&&blocked)w.hidden=false;
+})();
+</script>
+</div>
+<div class="panel">
+<div class="controls">
+<button id="prevBtn" class="secondary">&larr; Previous layer</button>
+<div class="layer-buttons" id="layerButtons"></div>
+<button id="nextBtn" class="secondary">Next layer &rarr;</button>
+<button id="resetBtn" class="secondary">Show the whole deck</button>
+<button id="spinBtn" class="secondary">Pause the slow spin</button>
+</div>
+</div>
+<div class="cols">
+<div class="panel">
+<h2>Your screen on the front layer <small>capture module</small></h2>
+<div class="controls">
+<button id="startBtn">Share your screen</button>
+<button id="demoBtn" class="secondary">Run the test pattern</button>
+<button id="stopBtn" class="secondary" disabled>Stop the feed</button>
+<select id="surface" aria-label="What to capture">
+<option value="monitor">Whole screen</option>
+<option value="window">A single window</option>
+<option value="tab">A browser tab</option>
+</select>
+<label class="option"><input type="checkbox" id="preferCurrentTab"> Just this tab</label>
+</div>
+<div class="status stopped" id="status"><span class="dot"></span><span id="statusText">Starting the test pattern…</span></div>
+<div class="stats" style="margin-bottom:0;margin-top:12px">
+<div class="stat"><div class="k">Feed resolution</div><div class="v" id="statRes">—</div></div>
+<div class="stat"><div class="k">Feed frame rate</div><div class="v" id="statFps">—</div></div>
+<div class="stat"><div class="k">Frames delivered</div><div class="v" id="statFrames">0</div></div>
+<div class="stat"><div class="k">Feed source</div><div class="v" id="statSource">—</div></div>
+</div>
+</div>
+<div class="panel">
+<h2>Hand gestures <small>camera tracking, nothing leaves the browser</small></h2>
+<div class="cam-stage">
+<video id="gcam" autoplay playsinline muted style="display:none"></video>
+<canvas id="goverlay"></canvas>
+<div class="gplaceholder" id="gplaceholder">Your camera feed and the<br>tracked hand appear here</div>
+<div class="gbadge" id="gbadge" hidden>TRACKING</div>
+</div>
+<div class="controls" style="margin-top:10px">
+<button id="gStartCam">Start camera</button>
+<button id="gStopCam" class="secondary" disabled>Stop camera</button>
+<button id="gRunDemo" class="secondary">Run demo hands</button>
+<button id="gStopDemo" class="secondary" disabled>Stop demo</button>
+</div>
+<div class="status stopped" id="gstatus"><span class="dot"></span><span id="gstatusText">Loading the hand-tracking model…</span></div>
+<div class="action-hud" id="actionHud"><span class="tag">GESTURES</span><span id="actionText">Waiting for the first gesture…</span></div>
+<div class="glog" id="glog"></div>
+</div>
+</div>
+<details class="guide" open>
+<summary>How to run this demo</summary>
+<ol>
+<li>The test pattern starts on its own, so the 3D deck is live right away. Press <b>Share your screen</b> to put your real screen on the front layer — pick <b>A single window</b> for readable text, then scroll in close.</li>
+<li>Press <b>Start camera</b> to control the deck with your hand (the hand-tracking model loads at that moment, not at page open), or <b>Run demo hands</b> to watch the whole loop work with no camera at all.</li>
+<li>Gestures: <b>swipe left / right</b> flips to the next / previous page, <b>pinch</b> zooms in, <b>point</b> brings forward the layer under your hand (pointing works like a mirror). Each gesture confirms in the blue action line and the log.</li>
+<li>Mouse and buttons stay live the whole time: drag to orbit, scroll to zoom, click a layer, or use the buttons above the panels.</li>
+<li>If your machine feels sluggish, press <b>Stop the feed</b> and <b>Stop demo</b> — each running feed adds work.</li>
+</ol>
+</details>
+<script src="./capture.js"></script>
+<script type="module" src="./scene.js"></script>
+<script type="module" src="./hands.js"></script>
+</body>
+</html>
