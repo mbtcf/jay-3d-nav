@@ -60,6 +60,18 @@ details.guide summary{cursor:pointer;font-weight:600;font-size:14px}
 details.guide ol{margin:10px 0 6px 20px}
 details.guide li{margin-bottom:4px}
 @media (max-width:640px){.scene-wrap{height:52vh}.feed-thumb{width:120px;height:76px;bottom:40px}}
+.file-gate{position:fixed;inset:0;background:rgba(6,8,13,.94);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.file-gate.hidden{display:none}
+.gate-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;padding:22px}
+.gate-card h2{font-size:18px;margin-bottom:8px}
+.gate-card>p{color:var(--muted);font-size:13px;line-height:1.6;margin-bottom:12px}
+.gate-list{list-style:none;margin:12px 0 0;max-height:220px;overflow-y:auto}
+.gate-list li{display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 4px;border-top:1px solid var(--line)}
+.gate-list li:first-child{border-top:none}
+.gate-list input{accent-color:var(--accent)}
+.gate-list .fname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gate-note{color:var(--muted);font-size:12px;margin-top:10px}
+@media (max-width:640px){.gate-card{padding:16px}.gate-card h2{font-size:16px}}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -110,6 +122,7 @@ You're viewing the demo inside an embedded preview, which doesn't allow camera a
 <button id="nextBtn" class="secondary">Next layer &rarr;</button>
 <button id="resetBtn" class="secondary">Show the whole deck</button>
 <button id="spinBtn" class="secondary">Pause the slow spin</button>
+<button id="changeDisplaysBtn" class="secondary">Change displays</button>
 </div>
 </div>
 <div class="cols">
@@ -159,6 +172,7 @@ You're viewing the demo inside an embedded preview, which doesn't allow camera a
 <li>The test pattern starts on its own, so the 3D deck is live right away. Press <b>Share your screen</b> to put your real screen on the front layer — pick <b>A single window</b> for readable text, then scroll in close.</li>
 <li>Press <b>Start camera</b> to control the deck with your hand (the hand-tracking model loads at that moment, not at page open), or <b>Run demo hands</b> to watch the whole loop work with no camera at all.</li>
 <li>Gestures: <b>swipe left / right</b> flips to the next / previous page, <b>pinch</b> zooms in, <b>point</b> brings forward the layer under your hand (pointing works like a mirror). Each gesture confirms in the blue action line and the log.</li>
+<li>The first page asks <b>which yuBot displays to show</b>: untick one and it comes off the deck. <b>Change displays</b> reopens the question any time.</li>
 <li>Mouse and buttons stay live the whole time: drag to orbit, scroll to zoom, click a layer, or use the buttons above the panels.</li>
 <li>If your machine feels sluggish, press <b>Stop the feed</b> and <b>Stop demo</b> — each running feed adds work.</li>
 </ol>
@@ -166,5 +180,46 @@ You're viewing the demo inside an embedded preview, which doesn't allow camera a
 <script src="./capture.js"></script>
 <script type="module" src="./scene.js"></script>
 <script type="module" src="./hands.js"></script>
+<div class="file-gate" id="displayGate">
+<div class="gate-card">
+<h2>Which yuBot displays do you want displayed on the screen?</h2>
+<p>Tick the displays to put on the 3D deck, then press Show. The front layer keeps your live screen feed.</p>
+<ul class="gate-list" id="displayList"></ul>
+<div class="controls" style="margin-top:12px">
+<button id="gateShow">Show them on the deck</button>
+<button id="gateSkip" class="secondary">Skip for now</button>
+</div>
+<p class="gate-note" id="gateNote">Untick a display to take it off the deck. Change this any time with the Change displays button.</p>
+</div>
+</div>
+<script>
+(function(){
+  var gate=document.getElementById("displayGate");
+  var listEl=document.getElementById("displayList");
+  var showBtn=document.getElementById("gateShow"),skipBtn=document.getElementById("gateSkip"),changeBtn=document.getElementById("changeDisplaysBtn");
+  var note=document.getElementById("gateNote");
+  function build(){
+    var names=(window.Scene3D&&window.Scene3D.layerNames)||["Dashboard","Charts","Positions","Alerts","Settings"];
+    listEl.innerHTML="";
+    names.forEach(function(n,i){
+      var li=document.createElement("li");
+      var cb=document.createElement("input");cb.type="checkbox";cb.checked=true;cb.value=n;if(i===0)cb.disabled=true;
+      var sp=document.createElement("span");sp.className="fname";sp.textContent=n+(i===0?" (front layer, live feed)":"");
+      li.appendChild(cb);li.appendChild(sp);listEl.appendChild(li);
+    });
+  }
+  build();
+  skipBtn.addEventListener("click",function(){gate.classList.add("hidden");});
+  if(changeBtn)changeBtn.addEventListener("click",function(){build();gate.classList.remove("hidden");});
+  showBtn.addEventListener("click",function(){
+    var keep=[];listEl.querySelectorAll("input[type=checkbox]").forEach(function(cb){if(cb.checked)keep.push(cb.value);});
+    if(window.Scene3D&&window.Scene3D.setDisplaysVisible){
+      var on=window.Scene3D.setDisplaysVisible(keep);
+      note.textContent=on+" display(s) on the deck.";
+      gate.classList.add("hidden");
+    }else{note.textContent="The 3D deck is still starting; press Show again in a moment.";}
+  });
+})();
+</script>
 </body>
 </html>
