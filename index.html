@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>yuBot 3D Navigation · Integrated demo (Step 8)</title>
 <style>
-:root{--bg:#0b0e14;--panel:#131824;--line:#232b3d;--text:#e8ecf4;--muted:#8b94a8;--accent:#4f8cff;--ok:#35c98e;--warn:#ffb454}
+:root{--bg:#0b0e14;--panel:#131824;--line:#232b3d;--text:#e8ecf4;--muted:#8b94a8;--accent:#4f8cff;--ok:#35c98e;--warn:#ffb454;--overlay:rgba(6,8,13,.94)}
+@media (prefers-color-scheme: light){:root{--bg:#eef1f6;--panel:#fff;--line:#d4dae6;--text:#1a1f2e;--muted:#5c6678;--accent:#2f6fe0;--ok:#1a9e6a;--warn:#b87000;--overlay:rgba(238,241,246,.94)}}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px}
 header{width:100%;max-width:1080px;margin-bottom:16px}
@@ -60,9 +61,9 @@ details.guide summary{cursor:pointer;font-weight:600;font-size:14px}
 details.guide ol{margin:10px 0 6px 20px}
 details.guide li{margin-bottom:4px}
 @media (max-width:640px){.scene-wrap{height:52vh}.feed-thumb{width:120px;height:76px;bottom:40px}}
-.file-gate{position:fixed;inset:0;background:rgba(6,8,13,.94);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.file-gate{position:fixed;inset:0;background:var(--overlay);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
 .file-gate.hidden{display:none}
-.gate-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;padding:22px}
+.gate-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:560px;max-height:calc(100vh - 40px);overflow-y:auto;width:100%;padding:22px}
 .gate-card h2{font-size:18px;margin-bottom:8px}
 .gate-card>p{color:var(--muted);font-size:13px;line-height:1.6;margin-bottom:12px}
 .gate-list{list-style:none;margin:12px 0 0;max-height:220px;overflow-y:auto}
@@ -103,7 +104,7 @@ details.guide li{margin-bottom:4px}
 </div>
 <div class="hint-bar">Drag to orbit &middot; Scroll to zoom &middot; Click a layer to bring it forward &middot; Or use your hand</div>
 <div class="webgl-fail" id="webglFail" hidden>This browser couldn't start WebGL, so the 3D scene can't run here.<br>You're likely in an app's built-in preview window, which blocks the renderer and the camera.<br>Open this page in your phone's main browser (Chrome or Safari) to run it.<br><a id="webglOpen" href="#" style="color:#7aa2ff;display:none;margin-top:10px;font-weight:600" rel="noopener">Open this page in Chrome &rarr;</a></div>
-<div class="webgl-fail" id="envWarn" hidden style="position:static;padding:16px 18px;background:#10141d;border:1px solid var(--line);border-radius:10px;margin:10px 0">
+<div class="webgl-fail" id="envWarn" hidden style="position:static;padding:16px 18px;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:10px 0">
 <b style="color:var(--text)">This window blocks the camera and the 3D renderer.</b><br>
 You're viewing the demo inside an embedded preview, which doesn't allow camera access or WebGL. Open this page in your phone's main browser instead: tap the share or menu button and choose "Open in Chrome" (Android) or "Open in Safari" (iPhone). Then allow the camera when it asks, and the gestures will run.
 </div>
